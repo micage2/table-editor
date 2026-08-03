@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TableView · Full CRUD · Multiple Tables</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background: #f0f2f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 2rem;
+        }
+
+        .component-container {
+            width: 1000px;
+            max-width: 98vw;
+            height: 600px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid #e6edf4;
+        }
+
+        .component-header {
+            padding: 0.8rem 1.5rem;
+            border-bottom: 1px solid #eef2f7;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex-shrink: 0;
+            flex-wrap: wrap;
+            background: #fafcff;
+        }
+
+        .component-header .header-left {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .component-header .header-right {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            flex-wrap: wrap;
+        }
+
+        .component-header select {
+            padding: 0.4rem 0.8rem;
+            border: 1px solid #dce5ef;
+            border-radius: 8px;
+            background: white;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: #0b1e33;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .component-header select:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .btn {
+            padding: 0.35rem 0.9rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background: #2563eb;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #1d4ed8;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+        }
+
+        .btn-success {
+            background: #16a34a;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #15803d;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(22, 163, 74, 0.3);
+        }
+
+        .btn-danger {
+            background: #dc2626;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #b91c1c;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(220, 38, 38, 0.3);
+        }
+
+        .btn-sm {
+            padding: 0.2rem 0.6rem;
+            font-size: 0.75rem;
+        }
+
+        .btn-icon {
+            padding: 0.2rem 0.5rem;
+            font-size: 0.75rem;
+            line-height: 1;
+            border-radius: 6px;
+        }
+
+        .add-column-group {
+            display: flex;
+            gap: 0.4rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .add-column-group input,
+        .add-column-group select {
+            padding: 0.3rem 0.6rem;
+            border: 1px solid #dce5ef;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            outline: none;
+        }
+
+        .add-column-group input:focus,
+        .add-column-group select:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .add-column-group input {
+            width: 100px;
+        }
+
+        .add-column-group select {
+            width: 100px;
+        }
+
+        .table-scroll-wrapper {
+            flex: 1 1 auto;
+            overflow: auto;
+            position: relative;
+            padding: 0;
+        }
+
+        table {
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 0.9rem;
+            table-layout: fixed;
+            min-width: 650px;
+            width: 100%;
+        }
+
+        th {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: #f8faff;
+            color: #1c2f44;
+            font-weight: 600;
+            padding: 0.4rem 0.8rem 0.3rem 0.8rem;
+            text-align: left;
+            border-bottom: 2px solid #dce5ef;
+            user-select: none;
+            position: relative;
+            vertical-align: top;
+            height: auto;
+            min-height: 50px;
+        }
+
+        th:last-child {
+            /* Last column takes remaining space */
+            width: auto !important;
+            min-width: 150px !important;
+            /* how to put minColumnWidth here? */
+        }
+
+        th:last-child .resizer {
+            display: none !important;
+        }
+
+        th .col-header-content {
+            display: flex;
+            flex-direction: column;
+            gap: 0.1rem;
+            width: 100%;
+            position: relative;
+            padding-right: 20px;
+            /* Space for delete button */
+        }
+
+        th .col-header-content .col-type {
+            font-weight: 400;
+            color: #6a7f9b;
+            font-size: 0.55rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            background: #eef3f9;
+            padding: 0.05rem 0.4rem;
+            border-radius: 10px;
+            display: inline-block;
+            width: fit-content;
+            margin-bottom: 0.1rem;
+            max-width: 80%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        th .col-header-content .col-name {
+            font-weight: 600;
+            font-size: 0.85rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            line-height: 1.2;
+        }
+
+        th .col-header-content .col-delete-wrapper {
+            position: absolute;
+            top: 0;
+            right: 0;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.2rem;
+            padding-top: 0.1rem;
+        }
+
+        .col-delete-btn {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            cursor: pointer;
+            font-size: 0.7rem;
+            padding: 0.05rem 0.3rem;
+            border-radius: 4px;
+            transition: all 0.15s;
+            flex-shrink: 0;
+            opacity: 0;
+            line-height: 1.2;
+        }
+
+        th:hover .col-delete-btn {
+            opacity: 1;
+        }
+
+        .col-delete-btn:hover {
+            color: #dc2626;
+            background: #fee2e2;
+            transform: scale(1.1);
+        }
+
+        .resizer {
+            position: absolute;
+            top: 0;
+            right: -4px;
+            width: 8px;
+            height: 100%;
+            cursor: col-resize;
+            z-index: 20;
+            background: #dce5ef;
+            border-right: 1px solid #c8d4e3;
+            border-left: 1px solid #c8d4e3;
+            transition: background 0.15s, width 0.1s;
+            border-radius: 0;
+            opacity: 0.6;
+        }
+
+        .resizer:hover {
+            background: #7a9bc7;
+            opacity: 1;
+            width: 10px;
+            right: -5px;
+        }
+
+        .resizer.active {
+            background: #4a7db5;
+            opacity: 1;
+            width: 10px;
+            right: -5px;
+            border-color: #4a7db5;
+        }
+
+        td {
+            padding: 0.3rem 0.8rem;
+            border-bottom: 1px solid #edf2f9;
+            color: #142433;
+            vertical-align: middle;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        td:last-child {
+            /* Last column takes remaining space */
+            width: auto !important;
+        }
+
+        /* Sticky row delete column */
+        td.row-delete-cell {
+            position: sticky;
+            left: 0;
+            z-index: 5;
+            background: white;
+            border-right: 1px solid #edf2f9;
+            text-align: center;
+            padding: 0.2rem 0.3rem;
+            min-width: 40px;
+            max-width: 40px;
+            width: 40px;
+        }
+
+        tr:hover td.row-delete-cell {
+            background: #f6faff;
+        }
+
+        .row-delete-btn {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            cursor: pointer;
+            font-size: 0.9rem;
+            padding: 0.1rem 0.3rem;
+            border-radius: 4px;
+            transition: all 0.15s;
+            opacity: 0;
+        }
+
+        tr:hover .row-delete-btn {
+            opacity: 1;
+        }
+
+        .row-delete-btn:hover {
+            color: #dc2626;
+            background: #fee2e2;
+            transform: scale(1.2);
+        }
+
+        .cell-content {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            min-height: 1.4rem;
+        }
+
+        .cell-content .array-badge {
+            background: #e7edf8;
+            color: #1d3a6f;
+            font-size: 0.7rem;
+            padding: 0.05rem 0.5rem;
+            border-radius: 30px;
+            display: inline-block;
+            margin: 0 0.1rem 0 0;
+            white-space: nowrap;
+            max-width: 100px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            vertical-align: middle;
+        }
+
+        .cell-content .link-badge {
+            background: #e5f3e5;
+            color: #1b6b3a;
+            font-size: 0.7rem;
+            padding: 0.05rem 0.6rem;
+            border-radius: 30px;
+            border: 1px solid #b8d9b8;
+            display: inline-block;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 120px;
+            vertical-align: middle;
+        }
+
+        .cell-content .empty-value {
+            color: #94a3b8;
+            font-style: italic;
+        }
+
+        .editable-cell {
+            cursor: cell;
+            position: relative;
+        }
+
+        .editable-cell input,
+        .editable-cell select {
+            font: inherit;
+            padding: 0.15rem 0.4rem;
+            border: 2px solid #2563eb;
+            border-radius: 6px;
+            outline: none;
+            background: white;
+            width: 100%;
+            min-width: 50px;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+            font-size: 0.85rem;
+        }
+
+        .editable-cell select {
+            appearance: auto;
+        }
+
+        .empty-state {
+            padding: 2rem;
+            text-align: center;
+            color: #6a7f9b;
+            white-space: normal;
+        }
+
+        .table-scroll-wrapper::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        .table-scroll-wrapper::-webkit-scrollbar-track {
+            background: #eef3f9;
+            border-radius: 12px;
+        }
+
+        .table-scroll-wrapper::-webkit-scrollbar-thumb {
+            background: #c4d3e6;
+            border-radius: 12px;
+        }
+
+        .table-scroll-wrapper::-webkit-scrollbar-thumb:hover {
+            background: #a8bbd4;
+        }
+
+        .badge-count {
+            background: #eef3fa;
+            color: #2c4a6e;
+            padding: 0.15rem 0.6rem;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            font-weight: 500;
+        }
+
+        /* Fixed header for delete column */
+        th:first-child {
+            min-width: 40px !important;
+            max-width: 40px !important;
+            width: 40px !important;
+            text-align: center;
+            padding: 0.3rem 0.2rem;
+            vertical-align: middle;
+            font-size: 0.7rem;
+            color: #94a3b8;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="component-container">
+        <div class="component-header" id="headerContainer">
+            <!-- Header will be rendered here -->
+        </div>
+        <div class="table-scroll-wrapper" id="tableScrollWrapper">
+            <div id="tableRoot"></div>
+        </div>
+    </div>
+    <script>
+        (function () {
+            "use strict";
+            const config = {
+                min_col_width : 80,
+            };
+
+            // --------------------------------------------------------------
+            // 1. MODEL LAYER
+            // --------------------------------------------------------------
+            class Type {
+                constructor(name, properties = [], instances = []) {
+                    this.name = name;
+                    this.properties = properties;
+                    this.instances = instances;
+                }
+
+                addInstance(rowData) {
+                    this.instances.push(rowData);
+                }
+
+                deleteInstance(rowIndex) {
+                    if (rowIndex < 0 || rowIndex >= this.instances.length) return false;
+                    this.instances.splice(rowIndex, 1);
+                    return true;
+                }
+
+                updateCell(rowIndex, propertyName, newValue) {
+                    if (rowIndex < 0 || rowIndex >= this.instances.length) return false;
+                    const row = this.instances[rowIndex];
+                    if (!(propertyName in row)) return false;
+                    const propDef = this.properties.find(p => p.name === propertyName);
+                    if (!propDef) return false;
+                    try {
+                        row[propertyName] = this.coerceValue(newValue, propDef.type);
+                    } catch (_) {
+                        return false;
+                    }
+                    return true;
+                }
+
+                coerceValue(value, type) {
+                    if (value === null || value === undefined) {
+                        return this.getDefaultForType(type);
+                    }
+                    switch (type) {
+                        case 'string': return String(value);
+                        case 'number': { const num = Number(value); return isNaN(num) ? 0 : num; }
+                        case 'boolean': {
+                            if (typeof value === 'boolean') return value;
+                            if (typeof value === 'string') {
+                                const lower = value.toLowerCase();
+                                if (lower === 'true' || lower === '1' || lower === 'yes') return true;
+                                if (lower === 'false' || lower === '0' || lower === 'no') return false;
+                            }
+                            return Boolean(value);
+                        }
+                        case 'array': {
+                            if (Array.isArray(value)) return value.slice();
+                            if (typeof value === 'string') {
+                                try { return JSON.parse(value); } catch (_) { return [value]; }
+                            }
+                            return [String(value)];
+                        }
+                        case 'link': {
+                            return String(value);
+                        }
+                        default: return value;
+                    }
+                }
+
+                getDefaultForType(type) {
+                    switch (type) {
+                        case 'string': return '';
+                        case 'number': return 0;
+                        case 'boolean': return true;
+                        case 'array': return [];
+                        case 'link': return '';
+                        default: return null;
+                    }
+                }
+
+                addColumn(property) {
+                    if (this.properties.find(p => p.name === property.name)) {
+                        return false;
+                    }
+                    this.properties.push(property);
+                    const defaultValue = this.getDefaultForType(property.type);
+                    this.instances.forEach(row => {
+                        row[property.name] = defaultValue;
+                    });
+                    return true;
+                }
+
+                deleteColumn(propertyName) {
+                    const index = this.properties.findIndex(p => p.name === propertyName);
+                    if (index === -1) return false;
+                    this.properties.splice(index, 1);
+                    this.instances.forEach(row => {
+                        delete row[propertyName];
+                    });
+                    return true;
+                }
+
+                getProperty(name) {
+                    return this.properties.find(p => p.name === name);
+                }
+
+                getPropertyNames() {
+                    return this.properties.map(p => p.name);
+                }
+
+                getPropertyTypes() {
+                    return this.properties.map(p => p.type);
+                }
+
+                rowCount() {
+                    return this.instances.length;
+                }
+
+                createDefaultRow() {
+                    const row = {};
+                    this.properties.forEach(prop => {
+                        row[prop.name] = this.getDefaultForType(prop.type);
+                    });
+                    return row;
+                }
+            }
+
+            class Model {
+                constructor() {
+                    this.tables = {};
+                    this.currentTableName = null;
+                }
+
+                addTable(name, properties = [], instances = []) {
+                    if (this.tables[name]) {
+                        return false;
+                    }
+                    const table = new Type(name, properties, instances);
+                    this.tables[name] = table;
+                    if (!this.currentTableName) {
+                        this.currentTableName = name;
+                    }
+                    return true;
+                }
+
+                deleteTable(name) {
+                    if (!this.tables[name]) return false;
+                    if (Object.keys(this.tables).length === 1) return false;
+                    delete this.tables[name];
+                    if (this.currentTableName === name) {
+                        this.currentTableName = Object.keys(this.tables)[0];
+                    }
+                    return true;
+                }
+
+                getCurrentTable() {
+                    if (!this.currentTableName || !this.tables[this.currentTableName]) {
+                        const keys = Object.keys(this.tables);
+                        if (keys.length > 0) {
+                            this.currentTableName = keys[0];
+                        } else {
+                            return null;
+                        }
+                    }
+                    return this.tables[this.currentTableName];
+                }
+
+                getTableNames() {
+                    return Object.keys(this.tables);
+                }
+
+                switchTable(name) {
+                    if (this.tables[name]) {
+                        this.currentTableName = name;
+                        return true;
+                    }
+                    return false;
+                }
+
+                getTable(name) {
+                    return this.tables[name];
+                }
+            }
+
+            // --------------------------------------------------------------
+            // 2. VIEW LAYER
+            // --------------------------------------------------------------
+            class TableView {
+                constructor(container, headerContainer, model) {
+                    this.container = container;
+                    this.headerContainer = headerContainer;
+                    this.model = model;
+                    this.editingCell = null;
+                    this.resizeData = null;
+                    this.columnWidths = [];
+                    this.tableWidth = 0;
+
+                    this.table = null;
+                    this.colGroup = null;
+
+                    this.handleDoubleClick = this.handleDoubleClick.bind(this);
+                    this.handleBlur = this.handleBlur.bind(this);
+                    this.handleKeyDown = this.handleKeyDown.bind(this);
+                    this.handleResizeStart = this.handleResizeStart.bind(this);
+                    this.handleResizeMove = this.handleResizeMove.bind(this);
+                    this.handleResizeEnd = this.handleResizeEnd.bind(this);
+
+                    this.render();
+                    document.addEventListener('mousemove', this.handleResizeMove);
+                    document.addEventListener('mouseup', this.handleResizeEnd);
+                }
+
+                render() {
+                    this.renderHeader();
+                    this.renderTable();
+                }
+
+                renderHeader() {
+                    const header = this.headerContainer;
+                    const currentTable = this.model.getCurrentTable();
+                    const tableNames = this.model.getTableNames();
+
+                    header.innerHTML = '';
+
+                    const leftDiv = document.createElement('div');
+                    leftDiv.className = 'header-left';
+
+                    const select = document.createElement('select');
+                    select.id = 'tableSelector';
+                    tableNames.forEach(name => {
+                        const option = document.createElement('option');
+                        option.value = name;
+                        option.textContent = name;
+                        if (name === this.model.currentTableName) {
+                            option.selected = true;
+                        }
+                        select.appendChild(option);
+                    });
+                    select.addEventListener('change', (e) => {
+                        this.model.switchTable(e.target.value);
+                        this.columnWidths = [];
+                        this.render();
+                    });
+                    leftDiv.appendChild(select);
+
+                    if (currentTable) {
+                        const count = document.createElement('span');
+                        count.className = 'badge-count';
+                        count.textContent = `${currentTable.rowCount()} rows · ${currentTable.properties.length} cols`;
+                        leftDiv.appendChild(count);
+                    }
+
+                    const addRowBtn = document.createElement('button');
+                    addRowBtn.className = 'btn btn-success btn-sm';
+                    addRowBtn.textContent = '+ Instance';
+                    addRowBtn.addEventListener('click', () => {
+                        const table = this.model.getCurrentTable();
+                        if (table) {
+                            table.addInstance(table.createDefaultRow());
+                            this.render();
+                        }
+                    });
+                    leftDiv.appendChild(addRowBtn);
+
+                    header.appendChild(leftDiv);
+
+                    const rightDiv = document.createElement('div');
+                    rightDiv.className = 'header-right';
+
+                    const addColGroup = document.createElement('div');
+                    addColGroup.className = 'add-column-group';
+
+                    const colNameInput = document.createElement('input');
+                    colNameInput.type = 'text';
+                    colNameInput.placeholder = 'col name';
+                    colNameInput.id = 'newColName';
+                    colNameInput.size = 10;
+
+                    const colTypeSelect = document.createElement('select');
+                    colTypeSelect.id = 'newColType';
+                    ['string', 'number', 'boolean', 'array', 'link'].forEach(type => {
+                        const opt = document.createElement('option');
+                        opt.value = type;
+                        opt.textContent = type.charAt(0).toUpperCase() + type.slice(1);
+                        colTypeSelect.appendChild(opt);
+                    });
+
+                    const addColBtn = document.createElement('button');
+                    addColBtn.className = 'btn btn-primary btn-sm';
+                    addColBtn.textContent = '+ Column';
+                    addColBtn.addEventListener('click', () => {
+                        const name = colNameInput.value.trim();
+                        const type = colTypeSelect.value;
+                        if (!name) {
+                            alert('Please enter a column name.');
+                            return;
+                        }
+                        const table = this.model.getCurrentTable();
+                        if (table) {
+                            const success = table.addColumn({ name, type });
+                            if (success) {
+                                colNameInput.value = '';
+                                this.columnWidths = [];
+                                this.render();
+                            } else {
+                                alert(`Column "${name}" already exists.`);
+                            }
+                        }
+                    });
+
+                    addColGroup.appendChild(colNameInput);
+                    addColGroup.appendChild(colTypeSelect);
+                    addColGroup.appendChild(addColBtn);
+                    rightDiv.appendChild(addColGroup);
+
+                    header.appendChild(rightDiv);
+                }
+
+                renderTable() {
+                    const currentTable = this.model.getCurrentTable();
+                    if (!currentTable) {
+                        this.container.innerHTML = '<div class="empty-state">No tables available. Create one!</div>';
+                        return;
+                    }
+
+                    const propNames = currentTable.getPropertyNames();
+                    const propTypes = currentTable.getPropertyTypes();
+                    const numCols = propNames.length + 1; // +1 for delete column
+
+                    // Initialize column widths (only for non-last columns)
+                    if (this.columnWidths.length !== numCols) {
+                        const widths = [40]; // delete column
+                        // Distribute remaining width among data columns
+                        const defaultWidth = Math.max(config.min_col_width, Math.floor(600 / Math.max(1, propNames.length)));
+                        for (let i = 0; i < propNames.length; i++) {
+                            widths.push(defaultWidth);
+                        }
+                        this.columnWidths = widths;
+                        this.tableWidth = this.columnWidths.reduce((a, b) => a + b, 0);
+                    }
+                    const table = document.createElement('table');
+                    table.setAttribute('role', 'table');
+                    this.table = table;
+
+                    const colGroup = document.createElement('colgroup');
+                    // Delete column
+                    const colDelete = document.createElement('col');
+                    colDelete.style.width = '40px';
+                    colDelete.style.minWidth = '40px';
+                    colDelete.style.maxWidth = '40px';
+                    colGroup.appendChild(colDelete);
+
+                    // Data columns - last column gets auto width
+                    for (let i = 0; i < propNames.length; i++) {
+                        const col = document.createElement('col');
+                        if (i < propNames.length - 1) {
+                            // Not last column - fixed width
+                            const width = this.columnWidths[i + 1] || 120;
+                            col.style.width = width + 'px';
+                            col.style.minWidth = width + 'px';
+                            col.style.maxWidth = width + 'px';
+                        } else {
+                            // Last column - auto width (takes remaining space)
+                            col.style.width = 'auto';
+                            col.style.minWidth = config.min_col_width + 'px';
+                            col.style.maxWidth = 'none';
+                        }
+                        colGroup.appendChild(col);
+                    }
+                    table.appendChild(colGroup);
+                    this.colGroup = colGroup;
+
+                    // Set table width - don't set a fixed width so last column can expand
+                    const totalWidth = this.columnWidths.reduce((a, b) => a + b, 0);
+                    table.style.minWidth = totalWidth + 'px';
+
+                    const thead = document.createElement('thead');
+                    const headerRow = document.createElement('tr');
+
+                    // Delete column header
+                    const thDelete = document.createElement('th');
+                    thDelete.style.minWidth = '40px';
+                    thDelete.style.maxWidth = '40px';
+                    thDelete.style.width = '40px';
+                    thDelete.style.background = '#f8faff';
+                    thDelete.style.borderBottom = '2px solid #dce5ef';
+                    thDelete.style.padding = '0.3rem 0.2rem';
+                    thDelete.style.textAlign = 'center';
+                    thDelete.style.verticalAlign = 'middle';
+                    thDelete.style.fontSize = '0.7rem';
+                    thDelete.style.color = '#94a3b8';
+                    thDelete.textContent = '✕';
+                    headerRow.appendChild(thDelete);
+
+                    // Data columns
+                    propNames.forEach((name, idx) => {
+                        const th = document.createElement('th');
+                        const colIndex = idx + 1;
+
+                        const contentDiv = document.createElement('div');
+                        contentDiv.className = 'col-header-content';
+
+                        // Type hint on top
+                        const typeSpan = document.createElement('span');
+                        typeSpan.className = 'col-type';
+                        typeSpan.textContent = propTypes[idx] || 'any';
+                        contentDiv.appendChild(typeSpan);
+
+                        // Column name below
+                        const nameSpan = document.createElement('span');
+                        nameSpan.className = 'col-name';
+                        nameSpan.textContent = name;
+                        contentDiv.appendChild(nameSpan);
+
+                        // Delete button wrapper (positioned absolute top-right)
+                        const deleteWrapper = document.createElement('div');
+                        deleteWrapper.className = 'col-delete-wrapper';
+
+                        const delBtn = document.createElement('button');
+                        delBtn.className = 'col-delete-btn';
+                        delBtn.textContent = '✕';
+                        delBtn.title = `Delete column "${name}"`;
+                        delBtn.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            if (confirm(`Delete column "${name}"? This will remove all data in this column.`)) {
+                                const table = this.model.getCurrentTable();
+                                if (table) {
+                                    table.deleteColumn(name);
+                                    this.columnWidths = [];
+                                    this.render();
+                                }
+                            }
+                        });
+                        deleteWrapper.appendChild(delBtn);
+                        contentDiv.appendChild(deleteWrapper);
+
+                        th.appendChild(contentDiv);
+                        th.dataset.colIndex = colIndex;
+
+                        // Only add resizer if not the last column
+                        if (idx < propNames.length - 1) {
+                            const resizer = document.createElement('div');
+                            resizer.className = 'resizer';
+                            resizer.dataset.colIndex = colIndex;
+                            resizer.addEventListener('mousedown', this.handleResizeStart);
+                            th.appendChild(resizer);
+                        }
+
+                        headerRow.appendChild(th);
+                    });
+
+                    thead.appendChild(headerRow);
+                    table.appendChild(thead);
+
+                    const tbody = document.createElement('tbody');
+                    const instances = currentTable.instances;
+
+                    if (instances.length === 0) {
+                        const emptyRow = document.createElement('tr');
+                        const emptyCell = document.createElement('td');
+                        emptyCell.setAttribute('colspan', propNames.length + 1);
+                        emptyCell.className = 'empty-state';
+                        emptyCell.textContent = '✨ No rows yet. Click "+ Instance" to add one.';
+                        emptyRow.appendChild(emptyCell);
+                        tbody.appendChild(emptyRow);
+                    }
+                    else {
+                        instances.forEach((row, rowIndex) => {
+                            const tr = document.createElement('tr');
+
+                            const tdDelete = document.createElement('td');
+                            tdDelete.className = 'row-delete-cell';
+                            tdDelete.style.position = 'sticky';
+                            tdDelete.style.left = '0';
+                            tdDelete.style.zIndex = '5';
+                            tdDelete.style.background = 'white';
+                            tdDelete.style.borderRight = '1px solid #edf2f9';
+                            tdDelete.style.textAlign = 'center';
+                            tdDelete.style.padding = '0.2rem 0.3rem';
+                            tdDelete.style.minWidth = '40px';
+                            tdDelete.style.maxWidth = '40px';
+                            tdDelete.style.width = '40px';
+
+                            const delBtn = document.createElement('button');
+                            delBtn.className = 'row-delete-btn';
+                            delBtn.textContent = '✕';
+                            delBtn.title = 'Delete row';
+                            delBtn.addEventListener('click', () => {
+                                if (confirm(`Delete row ${rowIndex + 1}?`)) {
+                                    const table = this.model.getCurrentTable();
+                                    if (table) {
+                                        table.deleteInstance(rowIndex);
+                                        this.render();
+                                    }
+                                }
+                            });
+                            tdDelete.appendChild(delBtn);
+                            tr.appendChild(tdDelete);
+
+                            propNames.forEach((propName) => {
+                                const td = document.createElement('td');
+                                td.className = 'editable-cell';
+                                td.dataset.rowIndex = rowIndex;
+                                td.dataset.propName = propName;
+
+                                const value = row[propName] !== undefined ? row[propName] : currentTable.getDefaultForType(currentTable.getProperty(propName)?.type);
+                                const propDef = currentTable.getProperty(propName);
+                                const type = propDef ? propDef.type : 'string';
+
+                                const contentSpan = document.createElement('span');
+                                contentSpan.className = 'cell-content';
+                                contentSpan.innerHTML = this.formatValue(value, type);
+                                td.appendChild(contentSpan);
+                                td.dataset.rawValue = JSON.stringify(value);
+
+                                tr.appendChild(td);
+                            });
+
+                            tbody.appendChild(tr);
+                        });
+                    }
+
+                    table.appendChild(tbody);
+
+                    this.container.innerHTML = '';
+                    this.container.appendChild(table);
+
+                    this.container.querySelectorAll('.editable-cell').forEach(cell => {
+                        cell.addEventListener('dblclick', this.handleDoubleClick);
+                    });
+
+                    // Fix sticky column background on hover
+                    this.container.querySelectorAll('tr').forEach(tr => {
+                        tr.addEventListener('mouseenter', () => {
+                            const firstTd = tr.querySelector('td:first-child');
+                            if (firstTd) firstTd.style.background = '#f6faff';
+                        });
+                        tr.addEventListener('mouseleave', () => {
+                            const firstTd = tr.querySelector('td:first-child');
+                            if (firstTd) firstTd.style.background = 'white';
+                        });
+                    });
+                }
+
+                formatValue(value, type) {
+                    if (value === null || value === undefined || value === '') {
+                        return '<span class="empty-value">—</span>';
+                    }
+                    switch (type) {
+                        case 'array': {
+                            if (!Array.isArray(value)) return String(value);
+                            if (value.length === 0) return '<span class="empty-value">[]</span>';
+                            return value.map(item => {
+                                const str = String(item);
+                                return `<span class="array-badge">${str}</span>`;
+                            }).join(' ');
+                        }
+                        case 'boolean': {
+                            return value ? '✔ true' : '✘ false';
+                        }
+                        case 'link': {
+                            return `<span class="link-badge">🔗 ${String(value)}</span>`;
+                        }
+                        default: {
+                            return String(value);
+                        }
+                    }
+                }
+
+                // ----- Editing -----
+                handleDoubleClick(e) {
+                    const cell = e.currentTarget;
+                    if (this.editingCell) {
+                        this.finishEditing(true);
+                    }
+                    const rowIndex = parseInt(cell.dataset.rowIndex, 10);
+                    const propName = cell.dataset.propName;
+                    const rawValue = cell.dataset.rawValue ? JSON.parse(cell.dataset.rawValue) : undefined;
+                    const currentTable = this.model.getCurrentTable();
+                    if (!currentTable) return;
+                    const propDef = currentTable.getProperty(propName);
+                    if (!propDef) return;
+                    const type = propDef.type;
+                    let currentValue = (rawValue !== undefined) ? rawValue : currentTable.getDefaultForType(type);
+
+                    const contentSpan = cell.querySelector('.cell-content');
+                    if (contentSpan) contentSpan.remove();
+
+                    let input;
+                    if (type === 'boolean') {
+                        input = document.createElement('select');
+                        const optTrue = document.createElement('option');
+                        optTrue.value = 'true';
+                        optTrue.textContent = 'true';
+                        const optFalse = document.createElement('option');
+                        optFalse.value = 'false';
+                        optFalse.textContent = 'false';
+                        input.appendChild(optTrue);
+                        input.appendChild(optFalse);
+                        input.value = currentValue ? 'true' : 'false';
+                    } else if (type === 'array') {
+                        input = document.createElement('input');
+                        input.type = 'text';
+                        input.value = Array.isArray(currentValue) ? JSON.stringify(currentValue) : String(currentValue);
+                    } else {
+                        input = document.createElement('input');
+                        input.type = 'text';
+                        input.value = String(currentValue);
+                    }
+                    input.className = 'cell-editor';
+                    input.dataset.rowIndex = rowIndex;
+                    input.dataset.propName = propName;
+                    cell.appendChild(input);
+                    input.focus();
+                    input.select();
+                    this.editingCell = { rowIndex, propName, inputElement: input, originalValue: currentValue, cellElement: cell };
+                    input.addEventListener('blur', this.handleBlur);
+                    input.addEventListener('keydown', this.handleKeyDown);
+                }
+
+                handleBlur(e) {
+                    const input = e.currentTarget;
+                    if (!this.editingCell || this.editingCell.inputElement !== input) return;
+                    this.finishEditing(false);
+                }
+
+                handleKeyDown(e) {
+                    if (!this.editingCell) return;
+                    if (e.key === 'Enter') { e.preventDefault(); this.finishEditing(false); }
+                    else if (e.key === 'Escape') { e.preventDefault(); this.finishEditing(true); }
+                }
+
+                finishEditing(cancel = false) {
+                    if (!this.editingCell) return;
+                    const { rowIndex, propName, inputElement, cellElement, originalValue } = this.editingCell;
+                    inputElement.removeEventListener('blur', this.handleBlur);
+                    inputElement.removeEventListener('keydown', this.handleKeyDown);
+                    let newValue = originalValue;
+                    if (!cancel) {
+                        const raw = inputElement.value;
+                        const currentTable = this.model.getCurrentTable();
+                        if (currentTable) {
+                            const propDef = currentTable.getProperty(propName);
+                            if (propDef) {
+                                try {
+                                    let coerced;
+                                    if (propDef.type === 'boolean') coerced = raw === 'true' ? true : false;
+                                    else if (propDef.type === 'array') {
+                                        try { const parsed = JSON.parse(raw); coerced = Array.isArray(parsed) ? parsed : [parsed]; }
+                                        catch (_) { coerced = raw.split(',').map(s => s.trim()).filter(Boolean); }
+                                    } else if (propDef.type === 'number') { const num = Number(raw); coerced = isNaN(num) ? 0 : num; }
+                                    else if (propDef.type === 'link') { coerced = String(raw); }
+                                    else { coerced = String(raw); }
+                                    const success = currentTable.updateCell(rowIndex, propName, coerced);
+                                    if (success) newValue = currentTable.instances[rowIndex][propName];
+                                    else newValue = originalValue;
+                                } catch (_) { newValue = originalValue; }
+                            }
+                        }
+                    }
+                    inputElement.remove();
+                    const currentTable = this.model.getCurrentTable();
+                    if (currentTable) {
+                        const propDef = currentTable.getProperty(propName);
+                        const type = propDef ? propDef.type : 'string';
+                        const displayValue = (cancel || newValue === undefined) ? originalValue : newValue;
+                        const contentSpan = document.createElement('span');
+                        contentSpan.className = 'cell-content';
+                        contentSpan.innerHTML = this.formatValue(displayValue, type);
+                        cellElement.appendChild(contentSpan);
+                        cellElement.dataset.rawValue = JSON.stringify(displayValue);
+                    }
+                    this.editingCell = null;
+                }
+
+                // ----- Column Resizing -----
+                handleResizeStart(e) {
+                    e.preventDefault();
+                    const resizer = e.currentTarget;
+                    const th = resizer.closest('th');
+                    if (!th) return;
+                    const colIndex = parseInt(resizer.dataset.colIndex, 10);
+                    const col = this.colGroup.children[colIndex];
+                    if (!col) return;
+
+                    const startX = e.clientX;
+                    const startWidth = this.columnWidths[colIndex] || col.offsetWidth || 120;
+
+                    this.resizeData = {
+                        colIndex,
+                        startX,
+                        startWidth,
+                        col,
+                        resizer,
+                        tableWidth: this.table.offsetWidth || this.tableWidth
+                    };
+                    resizer.classList.add('active');
+                    document.body.style.cursor = 'col-resize';
+                    document.body.style.userSelect = 'none';
+                }
+
+                handleResizeMove(e) {
+                    if (!this.resizeData) return;
+                    const { colIndex, startX, startWidth, col, resizer } = this.resizeData;
+                    const diff = e.clientX - startX;
+                    let newWidth = Math.max(config.min_col_width, startWidth + diff); // Use config value
+
+                    // Only resize if not the last column
+                    const currentTable = this.model.getCurrentTable();
+                    if (currentTable && colIndex < currentTable.properties.length) {
+                        this.columnWidths[colIndex] = newWidth;
+                        col.style.width = newWidth + 'px';
+                        col.style.minWidth = newWidth + 'px';
+                        col.style.maxWidth = newWidth + 'px';
+
+                        // Update total width for min-width
+                        const totalWidth = this.columnWidths.reduce((a, b) => a + b, 0);
+                        this.table.style.minWidth = totalWidth + 'px';
+                        this.tableWidth = totalWidth;
+                    }
+                }
+                handleResizeEnd(e) {
+                    if (this.resizeData) {
+                        const { resizer } = this.resizeData;
+                        if (resizer) resizer.classList.remove('active');
+                        this.resizeData = null;
+                        document.body.style.cursor = '';
+                        document.body.style.userSelect = '';
+                    }
+                }
+
+                refresh() {
+                    if (this.editingCell) this.finishEditing(true);
+                    this.render();
+                }
+
+                destroy() {
+                    document.removeEventListener('mousemove', this.handleResizeMove);
+                    document.removeEventListener('mouseup', this.handleResizeEnd);
+                }
+            }
+
+            // --------------------------------------------------------------
+            // 3. DEMO SETUP
+            // --------------------------------------------------------------
+            const root = document.getElementById('tableRoot');
+            const headerContainer = document.getElementById('headerContainer');
+
+            const model = new Model();
+
+            const productProperties = [
+                { name: 'id', type: 'number' },
+                { name: 'name', type: 'string' },
+                { name: 'price', type: 'number' },
+                { name: 'inStock', type: 'boolean' },
+                { name: 'tags', type: 'array' },
+                { name: 'supplierId', type: 'link' }
+            ];
+            const productRows = [
+                { id: 101, name: 'Wireless Mouse', price: 29.99, inStock: true, tags: ['electronics', 'wireless'], supplierId: 'S1' },
+                { id: 102, name: 'Gaming Keyboard', price: 79.50, inStock: false, tags: ['gaming', 'mechanical'], supplierId: 'S2' },
+                { id: 103, name: 'USB-C Hub', price: 45.00, inStock: true, tags: ['adapter', 'usb'], supplierId: 'S1' },
+                { id: 104, name: 'Monitor Stand', price: 34.99, inStock: true, tags: ['ergonomic', 'desk'], supplierId: 'S3' },
+                { id: 105, name: 'Bluetooth Speaker', price: 59.99, inStock: false, tags: ['audio', 'portable'], supplierId: 'S2' }
+            ];
+            model.addTable('Products', productProperties, productRows);
+
+            const supplierProperties = [
+                { name: 'id', type: 'string' },
+                { name: 'company', type: 'string' },
+                { name: 'country', type: 'string' },
+                { name: 'active', type: 'boolean' }
+            ];
+            const supplierRows = [
+                { id: 'S1', company: 'TechSupply Co', country: 'USA', active: true },
+                { id: 'S2', company: 'GlobalParts Ltd', country: 'UK', active: true },
+                { id: 'S3', company: 'AsiaTrade Inc', country: 'China', active: false }
+            ];
+            model.addTable('Suppliers', supplierProperties, supplierRows);
+
+            const tableView = new TableView(root, headerContainer, model);
+
+            window.model = model;
+            window.tableView = tableView;
+            console.log('✅ TableView with last column auto-expanding and no extra separator.');
+        })();
+    </script>
+</body>
+
+</html>
